@@ -1,0 +1,1417 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Lutra — Instagram Lead Filter</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;500;600;700;800&family=DM+Mono:wght@300;400;500&family=DM+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/PapaParse/5.4.1/papaparse.min.js"></script>
+<style>
+  :root {
+    --bg: #0d0f14;
+    --bg2: #13161d;
+    --bg3: #1a1e28;
+    --border: #ffffff0f;
+    --border2: #ffffff18;
+    --text: #f0f2f7;
+    --muted: #6b7280;
+    --muted2: #9ca3af;
+    --accent: #00e5a0;
+    --accent2: #00b87a;
+    --accent-dim: #00e5a015;
+    --blue: #4f8ef7;
+    --purple: #9b72f7;
+    --orange: #f59e0b;
+    --red: #ef4444;
+    --card-shadow: 0 1px 3px #0000004d, 0 0 0 1px var(--border);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+  }
+
+  /* SIDEBAR */
+  .sidebar {
+    width: 220px;
+    min-height: 100vh;
+    background: var(--bg2);
+    border-right: 1px solid var(--border);
+    display: flex;
+    flex-direction: column;
+    padding: 28px 0;
+    flex-shrink: 0;
+    position: fixed;
+    top: 0; left: 0; bottom: 0;
+  }
+
+  .logo {
+    padding: 0 20px 28px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 16px;
+  }
+
+  .logo-name {
+    font-family: 'Syne', sans-serif;
+    font-size: 20px;
+    font-weight: 800;
+    color: var(--text);
+    letter-spacing: -0.5px;
+  }
+
+  .logo-sub {
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+    margin-top: 2px;
+  }
+
+  .nav-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 20px;
+    font-size: 13.5px;
+    font-weight: 500;
+    color: var(--muted2);
+    cursor: pointer;
+    transition: all 0.15s;
+    border-radius: 0;
+    position: relative;
+  }
+
+  .nav-item:hover { color: var(--text); background: var(--border); }
+
+  .nav-item.active {
+    color: var(--text);
+    background: var(--accent-dim);
+  }
+
+  .nav-item.active::before {
+    content: '';
+    position: absolute;
+    left: 0; top: 0; bottom: 0;
+    width: 2px;
+    background: var(--accent);
+    border-radius: 0 2px 2px 0;
+  }
+
+  .nav-icon { width: 16px; height: 16px; opacity: 0.7; }
+  .nav-item.active .nav-icon { opacity: 1; }
+
+  .sidebar-footer {
+    margin-top: auto;
+    padding: 20px 20px 0;
+    border-top: 1px solid var(--border);
+    font-size: 11px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* MAIN */
+  .main {
+    margin-left: 220px;
+    flex: 1;
+    min-height: 100vh;
+    padding: 32px 36px;
+    max-width: calc(100vw - 220px);
+  }
+
+  .page { display: none; }
+  .page.active { display: block; }
+
+  /* HEADER */
+  .page-header {
+    margin-bottom: 28px;
+  }
+
+  .page-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 24px;
+    font-weight: 700;
+    letter-spacing: -0.5px;
+  }
+
+  .page-sub {
+    font-size: 13px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* STAT CARDS */
+  .stats-row {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 16px;
+    margin-bottom: 24px;
+  }
+
+  .stat-card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px;
+    position: relative;
+    overflow: hidden;
+    transition: border-color 0.2s;
+  }
+
+  .stat-card:hover { border-color: var(--border2); }
+
+  .stat-label {
+    font-size: 12px;
+    color: var(--muted);
+    font-weight: 500;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+
+  .stat-label svg { width: 14px; height: 14px; }
+
+  .stat-value {
+    font-family: 'Syne', sans-serif;
+    font-size: 28px;
+    font-weight: 700;
+    letter-spacing: -1px;
+    line-height: 1;
+  }
+
+  .stat-delta {
+    font-size: 11.5px;
+    color: var(--accent);
+    margin-top: 6px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .stat-delta.neg { color: var(--red); }
+
+  /* CARDS */
+  .card {
+    background: var(--bg2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 24px;
+    margin-bottom: 20px;
+  }
+
+  .card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .two-col {
+    display: grid;
+    grid-template-columns: 1fr 380px;
+    gap: 20px;
+    align-items: start;
+  }
+
+  /* UPLOAD ZONE */
+  .upload-zone {
+    border: 1.5px dashed var(--border2);
+    border-radius: 10px;
+    padding: 40px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.2s;
+    background: var(--bg3);
+    position: relative;
+  }
+
+  .upload-zone:hover, .upload-zone.drag-over {
+    border-color: var(--accent);
+    background: var(--accent-dim);
+  }
+
+  .upload-zone input {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .upload-icon {
+    width: 40px;
+    height: 40px;
+    margin: 0 auto 12px;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+  }
+
+  .upload-title {
+    font-weight: 600;
+    font-size: 14px;
+    margin-bottom: 6px;
+  }
+
+  .upload-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+
+  /* RUN BUTTON */
+  .btn-primary {
+    width: 100%;
+    padding: 14px;
+    background: var(--accent);
+    color: #000;
+    border: none;
+    border-radius: 8px;
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.15s;
+    letter-spacing: 0.2px;
+    margin-top: 14px;
+  }
+
+  .btn-primary:hover { background: var(--accent2); transform: translateY(-1px); }
+  .btn-primary:disabled { opacity: 0.4; cursor: not-allowed; transform: none; }
+
+  .btn-secondary {
+    padding: 9px 16px;
+    background: transparent;
+    color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 7px;
+  }
+
+  .btn-secondary:hover { background: var(--border); border-color: var(--border2); }
+
+  .btn-download {
+    padding: 10px 18px;
+    background: var(--bg3);
+    color: var(--text);
+    border: 1px solid var(--border2);
+    border-radius: 7px;
+    font-size: 13px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.15s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    width: 100%;
+    justify-content: center;
+    margin-bottom: 10px;
+  }
+
+  .btn-download:hover { background: var(--border); }
+  .btn-download.dutch { border-color: var(--accent); color: var(--accent); }
+  .btn-download.intl { border-color: var(--blue); color: var(--blue); }
+
+  /* PROGRESS */
+  .progress-section { display: none; }
+  .progress-section.visible { display: block; }
+
+  .progress-bar-wrap {
+    background: var(--bg3);
+    border-radius: 100px;
+    height: 6px;
+    margin: 10px 0 6px;
+    overflow: hidden;
+  }
+
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--blue));
+    border-radius: 100px;
+    transition: width 0.3s ease;
+    width: 0%;
+  }
+
+  .progress-label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* LOG FEED */
+  .log-feed {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    height: 200px;
+    overflow-y: auto;
+    padding: 12px 14px;
+    font-family: 'DM Mono', monospace;
+    font-size: 11.5px;
+    color: var(--muted2);
+  }
+
+  .log-feed::-webkit-scrollbar { width: 4px; }
+  .log-feed::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 4px; }
+
+  .log-entry {
+    padding: 2px 0;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    gap: 10px;
+  }
+
+  .log-entry:last-child { border-bottom: none; }
+
+  .log-status {
+    font-size: 10px;
+    padding: 1px 6px;
+    border-radius: 3px;
+    font-weight: 500;
+    white-space: nowrap;
+    align-self: flex-start;
+    margin-top: 1px;
+  }
+
+  .log-status.dutch { background: #00e5a020; color: var(--accent); }
+  .log-status.intl { background: #4f8ef720; color: var(--blue); }
+  .log-status.filtered { background: #ef444420; color: var(--red); }
+  .log-status.doubtful { background: #f59e0b20; color: var(--orange); }
+
+  /* PIPELINE BARS */
+  .pipeline-item {
+    display: flex;
+    align-items: center;
+    gap: 14px;
+    margin-bottom: 14px;
+  }
+
+  .pipeline-label {
+    font-size: 13px;
+    color: var(--muted2);
+    width: 90px;
+    flex-shrink: 0;
+  }
+
+  .pipeline-bar-wrap {
+    flex: 1;
+    background: var(--bg3);
+    border-radius: 100px;
+    height: 8px;
+    overflow: hidden;
+  }
+
+  .pipeline-bar {
+    height: 100%;
+    border-radius: 100px;
+    transition: width 0.8s cubic-bezier(0.16, 1, 0.3, 1);
+    width: 0%;
+  }
+
+  .pipeline-bar.raw { background: var(--blue); }
+  .pipeline-bar.validated { background: var(--purple); }
+  .pipeline-bar.dutch { background: var(--accent); }
+  .pipeline-bar.intl { background: #4f8ef7aa; }
+  .pipeline-bar.filtered { background: var(--red); opacity: 0.7; }
+  .pipeline-bar.doubtful { background: var(--orange); }
+
+  .pipeline-count {
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted2);
+    width: 50px;
+    text-align: right;
+    flex-shrink: 0;
+  }
+
+  /* RECENT RUNS */
+  .run-item {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 12px 0;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+
+  .run-item:last-child { border-bottom: none; }
+  .run-item:hover { opacity: 0.8; }
+
+  .run-name {
+    font-size: 13px;
+    font-weight: 500;
+    margin-bottom: 3px;
+  }
+
+  .run-meta {
+    font-size: 11.5px;
+    color: var(--muted);
+    font-family: 'DM Mono', monospace;
+  }
+
+  .run-badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+    background: var(--accent-dim);
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  /* EXPORT READY */
+  .export-card {
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 10px;
+    padding: 20px;
+  }
+
+  .export-card-title {
+    font-family: 'Syne', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .export-card-sub {
+    font-size: 12px;
+    color: var(--muted);
+    margin-bottom: 16px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  /* BADGE */
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 5px;
+    font-size: 11px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-family: 'DM Mono', monospace;
+  }
+
+  .badge.green { background: var(--accent-dim); color: var(--accent); }
+  .badge.blue { background: #4f8ef720; color: var(--blue); }
+
+  /* FILE INFO */
+  .file-info {
+    display: none;
+    background: var(--bg3);
+    border: 1px solid var(--border2);
+    border-radius: 8px;
+    padding: 12px 14px;
+    margin-top: 12px;
+    font-size: 12.5px;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .file-info.visible { display: flex; }
+
+  /* ANALYTICS PAGE */
+  .analytics-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 20px;
+  }
+
+  /* DONUT */
+  .donut-wrap {
+    display: flex;
+    align-items: center;
+    gap: 24px;
+  }
+
+  .donut-legend { flex: 1; }
+
+  .legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 6px 0;
+    font-size: 13px;
+  }
+
+  .legend-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+
+  .legend-val {
+    margin-left: auto;
+    font-family: 'DM Mono', monospace;
+    font-size: 12px;
+    color: var(--muted2);
+  }
+
+  /* Empty state */
+  .empty-state {
+    text-align: center;
+    padding: 40px;
+    color: var(--muted);
+    font-size: 13px;
+  }
+
+  /* Divider */
+  .divider {
+    height: 1px;
+    background: var(--border);
+    margin: 20px 0;
+  }
+
+  /* Tooltip */
+  .tooltip {
+    position: relative;
+    display: inline-block;
+  }
+
+  /* Animations */
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .fade-in { animation: fadeIn 0.3s ease forwards; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.5; }
+  }
+
+  .pulsing { animation: pulse 1.5s ease infinite; }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 6px; }
+
+  /* Responsive tweak */
+  @media (max-width: 1100px) {
+    .two-col { grid-template-columns: 1fr; }
+    .stats-row { grid-template-columns: repeat(2, 1fr); }
+  }
+</style>
+</head>
+<body>
+
+<!-- SIDEBAR -->
+<nav class="sidebar">
+  <div class="logo">
+    <div class="logo-name">Lutra</div>
+    <div class="logo-sub">Instagram Lead Filter</div>
+  </div>
+
+  <div class="nav-item active" onclick="showPage('generator')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <rect x="2" y="2" width="5" height="5" rx="1"/><rect x="9" y="2" width="5" height="5" rx="1"/>
+      <rect x="2" y="9" width="5" height="5" rx="1"/><rect x="9" y="9" width="5" height="5" rx="1"/>
+    </svg>
+    Generator
+  </div>
+
+  <div class="nav-item" onclick="showPage('analytics')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <polyline points="2,12 5,8 8,10 11,5 14,7"/><line x1="2" y1="14" x2="14" y2="14"/>
+    </svg>
+    Analytics
+  </div>
+
+  <div class="nav-item" onclick="showPage('history')">
+    <svg class="nav-icon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5">
+      <path d="M8 3v5l3 3"/><circle cx="8" cy="8" r="6"/>
+    </svg>
+    Run History
+  </div>
+
+  <div class="sidebar-footer">
+    v1.0.0 &nbsp;·&nbsp; Internal
+  </div>
+</nav>
+
+<!-- MAIN CONTENT -->
+<main class="main">
+
+  <!-- GENERATOR PAGE -->
+  <div class="page active" id="page-generator">
+    <div class="page-header">
+      <div class="page-title">Generator</div>
+      <div class="page-sub">Upload a CSV of Instagram profiles and filter for DTC e-commerce brands</div>
+    </div>
+
+    <!-- GLOBAL STATS -->
+    <div class="stats-row" id="global-stats">
+      <div class="stat-card">
+        <div class="stat-label">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="3" width="12" height="10" rx="1.5"/><line x1="5" y1="7" x2="11" y2="7"/><line x1="5" y1="10" x2="9" y2="10"/></svg>
+          Total Pulled
+        </div>
+        <div class="stat-value" id="gs-total">—</div>
+        <div class="stat-delta" id="gs-total-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><polyline points="5,8 7,10 11,6"/></svg>
+          Qualified Brands
+        </div>
+        <div class="stat-value" id="gs-qualified">—</div>
+        <div class="stat-delta" id="gs-qualified-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="8,2 14,6 14,10 8,14 2,10 2,6"/></svg>
+          Dutch Brands
+        </div>
+        <div class="stat-value" style="color:var(--accent)" id="gs-dutch">—</div>
+        <div class="stat-delta" id="gs-dutch-d"></div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">
+          <svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="6"/><line x1="8" y1="2" x2="8" y2="14"/><path d="M2,8 Q5,5 8,8 Q11,11 14,8"/></svg>
+          Conversion Rate
+        </div>
+        <div class="stat-value" id="gs-rate">—</div>
+        <div class="stat-delta" id="gs-rate-d">Avg clean rate</div>
+      </div>
+    </div>
+
+    <!-- TWO COL LAYOUT -->
+    <div class="two-col">
+      <!-- LEFT: Upload + Progress -->
+      <div>
+        <div class="card">
+          <div class="card-title">
+            <svg width="15" height="15" viewBox="0 0 16 16" fill="none" stroke="var(--accent)" stroke-width="1.5"><path d="M8 2v8M5 5l3-3 3 3"/><path d="M3 10v3h10v-3"/></svg>
+            New Run
+          </div>
+
+          <div class="upload-zone" id="drop-zone">
+            <input type="file" id="csv-input" accept=".csv,.xlsx,.xls" onchange="handleFileSelect(this)">
+            <div class="upload-icon">
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="var(--muted2)" stroke-width="1.5">
+                <path d="M21 15v4a2 2 0 01-2 2H5a2 2 0 01-2-2v-4"/>
+                <polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/>
+              </svg>
+            </div>
+            <div class="upload-title">Drop your CSV here</div>
+            <div class="upload-sub">or click to browse &nbsp;·&nbsp; CSV, XLSX supported</div>
+          </div>
+
+          <div class="file-info" id="file-info">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="var(--accent)" stroke-width="1.5"><rect x="3" y="1" width="10" height="14" rx="1.5"/><line x1="6" y1="6" x2="10" y2="6"/><line x1="6" y1="9" x2="10" y2="9"/><line x1="6" y1="12" x2="8" y2="12"/></svg>
+            <span id="file-name-label">—</span>
+            <span id="file-row-label" style="color:var(--muted);font-family:'DM Mono',monospace;font-size:11px;margin-left:auto"></span>
+          </div>
+
+          <button class="btn-primary" id="run-btn" onclick="runFilter()" disabled>Run Filter</button>
+        </div>
+
+        <!-- PROGRESS -->
+        <div class="card progress-section" id="progress-section">
+          <div class="card-title" style="justify-content:space-between">
+            <span>Processing</span>
+            <span class="badge green pulsing" id="processing-badge">● Running</span>
+          </div>
+
+          <div class="progress-label">
+            <span id="progress-text">Analyzing profiles…</span>
+            <span id="progress-pct">0%</span>
+          </div>
+          <div class="progress-bar-wrap">
+            <div class="progress-bar-fill" id="progress-fill"></div>
+          </div>
+          <div class="progress-label" style="margin-top:4px">
+            <span id="progress-sub">—</span>
+          </div>
+
+          <div style="margin-top:16px; margin-bottom:8px; font-size:12px; color:var(--muted);">Live Log</div>
+          <div class="log-feed" id="log-feed"></div>
+        </div>
+
+        <!-- PIPELINE OVERVIEW (shown after run) -->
+        <div class="card" id="pipeline-card" style="display:none">
+          <div class="card-title">Pipeline Overview</div>
+          <div class="pipeline-item">
+            <div class="pipeline-label">Raw Pull</div>
+            <div class="pipeline-bar-wrap"><div class="pipeline-bar raw" id="bar-raw"></div></div>
+            <div class="pipeline-count" id="cnt-raw">0</div>
+          </div>
+          <div class="pipeline-item">
+            <div class="pipeline-label">Qualified</div>
+            <div class="pipeline-bar-wrap"><div class="pipeline-bar validated" id="bar-qualified"></div></div>
+            <div class="pipeline-count" id="cnt-qualified">0</div>
+          </div>
+          <div class="pipeline-item">
+            <div class="pipeline-label">Dutch</div>
+            <div class="pipeline-bar-wrap"><div class="pipeline-bar dutch" id="bar-dutch"></div></div>
+            <div class="pipeline-count" id="cnt-dutch">0</div>
+          </div>
+          <div class="pipeline-item">
+            <div class="pipeline-label">International</div>
+            <div class="pipeline-bar-wrap"><div class="pipeline-bar intl" id="bar-intl"></div></div>
+            <div class="pipeline-count" id="cnt-intl">0</div>
+          </div>
+          <div class="pipeline-item">
+            <div class="pipeline-label">Filtered Out</div>
+            <div class="pipeline-bar-wrap"><div class="pipeline-bar filtered" id="bar-filtered"></div></div>
+            <div class="pipeline-count" id="cnt-filtered">0</div>
+          </div>
+          <div class="pipeline-item">
+            <div class="pipeline-label">Likely DTC</div>
+            <div class="pipeline-bar-wrap"><div class="pipeline-bar doubtful" id="bar-doubtful"></div></div>
+            <div class="pipeline-count" id="cnt-doubtful">0</div>
+          </div>
+
+          <div class="divider"></div>
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <div>
+              <div style="font-size:12px;color:var(--muted)">Conversion Rate</div>
+              <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700" id="conv-rate-big">—</div>
+            </div>
+            <div style="text-align:right">
+              <div style="font-size:12px;color:var(--muted)">Quality Score</div>
+              <div style="font-family:'Syne',sans-serif;font-size:20px;font-weight:700;color:var(--accent)" id="quality-score">—</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- RIGHT: Recent Runs + Export -->
+      <div>
+        <div class="card" id="export-card" style="display:none">
+          <div class="export-card-title">Export Ready</div>
+          <div class="export-card-sub" id="export-sub">Results ready to download</div>
+          <button class="btn-download dutch" onclick="downloadCSV('dutch')">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M5 11l3 3 3-3"/><path d="M3 13v2h10v-2"/></svg>
+            Download Dutch Brands
+          </button>
+          <button class="btn-download intl" onclick="downloadCSV('intl')">
+            <svg width="14" height="14" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M8 2v8M5 11l3 3 3-3"/><path d="M3 13v2h10v-2"/></svg>
+            Download International Brands
+          </button>
+        </div>
+
+        <div class="card">
+          <div class="card-title">Recent Runs</div>
+          <div id="recent-runs-list">
+            <div class="empty-state">No runs yet. Upload a CSV to get started.</div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ANALYTICS PAGE -->
+  <div class="page" id="page-analytics">
+    <div class="page-header">
+      <div class="page-title">Analytics</div>
+      <div class="page-sub">Aggregated stats across all your Lutra runs</div>
+    </div>
+
+    <div class="stats-row">
+      <div class="stat-card">
+        <div class="stat-label">Total Pulled (All Time)</div>
+        <div class="stat-value" id="a-total">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Qualified</div>
+        <div class="stat-value" id="a-qualified">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Total Dutch Brands</div>
+        <div class="stat-value" style="color:var(--accent)" id="a-dutch">0</div>
+      </div>
+      <div class="stat-card">
+        <div class="stat-label">Avg Conversion Rate</div>
+        <div class="stat-value" id="a-rate">—</div>
+      </div>
+    </div>
+
+    <div class="analytics-grid">
+      <div class="card">
+        <div class="card-title">Overall Breakdown</div>
+        <div id="analytics-breakdown">
+          <div class="empty-state">Run your first filter to see analytics.</div>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Run History Overview</div>
+        <div id="analytics-history">
+          <div class="empty-state">No runs yet.</div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HISTORY PAGE -->
+  <div class="page" id="page-history">
+    <div class="page-header">
+      <div class="page-title">Run History</div>
+      <div class="page-sub">All previous Lutra filter runs</div>
+    </div>
+    <div class="card">
+      <div id="full-history-list">
+        <div class="empty-state">No runs yet.</div>
+      </div>
+    </div>
+  </div>
+
+</main>
+
+<script>
+// ─── STATE ───────────────────────────────────────────────────────────────────
+let parsedRows = [];
+let currentFile = null;
+let results = { dutch: [], intl: [], filtered: [], doubtful: [] };
+let allRuns = JSON.parse(localStorage.getItem('lutra_runs') || '[]');
+// In-memory store for current-session run data (not persisted — too large for localStorage)
+const sessionRunData = {}; // { [runId]: { dutch: [...], intl: [...] } }
+
+// ─── NAVIGATION ──────────────────────────────────────────────────────────────
+function showPage(name) {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  document.getElementById('page-' + name).classList.add('active');
+  event.currentTarget.classList.add('active');
+  if (name === 'analytics') renderAnalytics();
+  if (name === 'history') renderFullHistory();
+}
+
+// ─── FILE HANDLING ────────────────────────────────────────────────────────────
+function handleFileSelect(input) {
+  const file = input.files[0];
+  if (!file) return;
+  currentFile = file;
+  document.getElementById('file-info').classList.add('visible');
+  document.getElementById('file-name-label').textContent = file.name;
+
+  Papa.parse(file, {
+    header: true,
+    skipEmptyLines: true,
+    complete: (res) => {
+      parsedRows = res.data;
+      document.getElementById('file-row-label').textContent = parsedRows.length + ' profiles';
+      document.getElementById('run-btn').disabled = false;
+    }
+  });
+}
+
+// Drop zone
+const dz = document.getElementById('drop-zone');
+dz.addEventListener('dragover', e => { e.preventDefault(); dz.classList.add('drag-over'); });
+dz.addEventListener('dragleave', () => dz.classList.remove('drag-over'));
+dz.addEventListener('drop', e => {
+  e.preventDefault();
+  dz.classList.remove('drag-over');
+  const file = e.dataTransfer.files[0];
+  if (file) {
+    document.getElementById('csv-input').files = e.dataTransfer.files;
+    handleFileSelect({ files: [file] });
+  }
+});
+
+// ─── SCORING ENGINE V2 ────────────────────────────────────────────────────────
+// Optimized to minimize false negatives (missing real brands > keeping bad ones)
+// Thresholds: >= 70 QUALIFIED_DTC | 40–69 LIKELY_DTC (also exported) | <40 FILTER_OUT
+
+function scoreProfile(row) {
+  // ── FIELD EXTRACTION (flexible column name matching) ─────────────────────
+  const bio        = (row.bio || row.Bio || row.biography || row.Biography || row.description || '').toLowerCase();
+  const username   = (row.username || row.Username || row.handle || row.Handle || '').toLowerCase();
+  const name       = (row.name || row.Name || row.full_name || row.fullName || row.fullname || '').toLowerCase();
+  const external   = (row.external_url || row.externalUrl || row.ExternalUrl || row.website || row.Website || row.url || row.URL || row.link || row.Link || '').toLowerCase();
+  const followers  = parseInt(row.followers || row.Followers || row.follower_count || row.followersCount || row.followers_count || 0) || 0;
+  const isBusiness = /true|1|yes/i.test(row.is_business_account || row.isBusinessAccount || row.business || '');
+  const category   = (row.business_category_name || row.businessCategoryName || row.category || row.Category || '').toLowerCase();
+  const isPrivate  = /true|1|yes/i.test(row.is_private || row.isPrivate || row.private || '');
+  const isVerified = /true|1|yes/i.test(row.is_verified || row.isVerified || row.verified || '');
+
+  let score = 0;
+  let reasons = [];
+
+  // ── STEP 1: HARD EXCLUSIONS (only crystal-clear non-DTC) ─────────────────
+  // Only exclude if: private account + not a business + no external URL
+  if (isPrivate && !isBusiness && !external) {
+    return { score: 0, status: 'FILTER_OUT', dutch: false, reason: 'Private non-business, no URL' };
+  }
+
+  // Personal life indicator exclusion (needs 3+ signals AND not a business account)
+  const personalLifeCount = [
+    /mom of|dad of|wife of|husband of/,
+    /traveler|travel(l?ing)|wanderlust/,
+    /living my best life/,
+    /snapchat:|cashapp:|venmo:/,
+    /linktree for my links only/
+  ].filter(re => re.test(bio)).length;
+
+  if (personalLifeCount >= 3 && !isBusiness) {
+    return { score: 0, status: 'FILTER_OUT', dutch: false, reason: 'Personal lifestyle account' };
+  }
+
+  // ── STEP 2: BUSINESS SIGNAL SCORE ─────────────────────────────────────────
+  // 2.1 Business account flag
+  if (isBusiness) { score += 30; reasons.push('Business account'); }
+
+  // 2.2 Business category
+  const strongDTC = /clothing|apparel|fashion|activewear|beauty|cosmetic|skincare|health.*beauty|supplement|vitamin|product.*service|shopping.*retail|e.?commerce|brand/i;
+  const mediumDTC = /retail|store|shop|boutique/i;
+  const serviceNeg = /marketing|consulting|agency|photographer|personal.?trainer|coach|digital.?creator/i;
+
+  if (strongDTC.test(category)) { score += 30; reasons.push('Strong DTC category'); }
+  else if (mediumDTC.test(category)) { score += 20; reasons.push('Retail category'); }
+  else if (serviceNeg.test(category)) { score -= 40; reasons.push('Service category'); }
+
+  // ── STEP 3: WEBSITE / EXTERNAL URL SCORE ──────────────────────────────────
+  if (external && external.length > 4) {
+    score += 20; // base for having any URL
+    reasons.push('Has website');
+
+    // Strong e-com path signals
+    if (/shop|store|webshop|products|collections|cart|checkout/.test(external)) {
+      score += 30; reasons.push('E-com URL path');
+    }
+
+    // Country TLD boost
+    if (/\.(nl|de|fr|it|es|co\.uk)(\/?|$)/.test(external)) {
+      score += 10; reasons.push('EU domain');
+    }
+
+    // Linktree/aggregators — neutral, small boost
+    if (/linktr\.ee|beacons\.ai|allmylinks|bio\.link|lnk\.bio|bento\.me/.test(external)) {
+      score += 5; reasons.push('Link aggregator');
+    }
+  } else {
+    score -= 15; // no URL penalty, but never auto-filter
+  }
+
+  // ── STEP 4: BIO E-COMMERCE SIGNALS ───────────────────────────────────────
+  // Strong commercial intent (+15 each, max 3)
+  const strongCommercial = [
+    /shop now/,/worldwide shipping/,/free shipping/,/order now/,
+    /new collection/,/\bdrop\b/,/limited edition/,/restock/,
+    /available now/,/online store/,/webshop/,/link below/,
+    /in stock/,/sold out/,/new drop/,/use code/,/discount code/
+  ];
+  let commercialHits = 0;
+  for (const re of strongCommercial) {
+    if (re.test(bio) && commercialHits < 3) { score += 15; commercialHits++; }
+  }
+  if (commercialHits > 0) reasons.push(`${commercialHits}x commercial intent`);
+
+  // Product keywords (+10 each, max 4)
+  const productKeywords = [
+    /clothing|streetwear|activewear|gymwear|fashion|\bwear\b|collection|outfit|apparel|hoodie|tee\b|sneaker/,
+    /skincare|beauty|cosmetics|serum|cream|makeup|foundation|lipstick|fragrance|parfum|perfume/,
+    /supplement|protein|vitamins|preworkout|pre.workout|creatine|collagen|nootropic|whey/,
+    /jewel|jewelry|jewellery|accessory|accessories|bag|handbag|watch|watches/,
+    /home decor|candle|furniture|interior|lifestyle brand/,
+    /pet|dog|cat|animal/
+  ];
+  let productHits = 0;
+  for (const re of productKeywords) {
+    if (re.test(bio) && productHits < 4) { score += 10; productHits++; }
+  }
+  if (productHits > 0) reasons.push(`${productHits}x product category`);
+
+  // Negative bio signals (-25 each)
+  const negativeBio = [
+    /digital creator|content creator|\binfluencer\b/,
+    /dm for collab|dm for promo|paid partnership/,
+    /realtor|real estate/,
+    /\bcoach\b|\bcoaching\b/,
+    /marketing agency|social media agency/,
+    /graphic designer|web designer|freelancer/,
+    /\bphotographer\b|\bvideographer\b/
+  ];
+  let negHits = 0;
+  for (const re of negativeBio) {
+    if (re.test(bio)) { score -= 25; negHits++; }
+  }
+  if (negHits > 0) reasons.push(`-${negHits * 25} bio penalty`);
+
+  // ── STEP 5: FOLLOWER SCORE ────────────────────────────────────────────────
+  if (followers > 0 && followers < 50)          { score -= 10; }
+  else if (followers >= 50 && followers < 500)  { score += 5; }
+  else if (followers >= 500 && followers < 50000) { score += 20; reasons.push('Prime DTC range'); }
+  else if (followers >= 50000 && followers < 300000) { score += 10; }
+  else if (followers >= 300000)                 { score -= 10; }
+  // followers == 0 / unknown: no change (don't penalize missing data)
+
+  // ── STEP 6: VERIFIED (small penalty only) ────────────────────────────────
+  if (isVerified) { score -= 5; }
+
+  // ── DUTCH DETECTION (independent scoring) ────────────────────────────────
+  let dutchScore = 0;
+  const allText = bio + ' ' + external + ' ' + username + ' ' + name;
+
+  if (/\.nl(\/?|$|\b)/.test(external)) dutchScore += 50;
+  if (/gratis verzending|vandaag besteld|voor 23:59 besteld|verzending binnen nl|gratis levering/.test(bio)) dutchScore += 30;
+
+  const dutchCities = /amsterdam|rotterdam|utrecht|eindhoven|haarlem|groningen|breda|nijmegen|tilburg|zwolle|leeuwarden|deventer|almere|arnhem/;
+  if (dutchCities.test(allText)) dutchScore += 20;
+
+  // Weak Dutch words — count only if 2+
+  const weakDutch = ['voor','van','met','onze','jouw','winkel','webshop','verzending','bestellen','collectie','kleding','levering','nederland','dutch'];
+  const weakCount = weakDutch.filter(w => allText.includes(w)).length;
+  if (weakCount >= 2) dutchScore += 10;
+
+  const isDutch = dutchScore >= 40;
+
+  // ── FINAL VERDICT ─────────────────────────────────────────────────────────
+  let status;
+  if (score >= 70)      status = 'QUALIFIED_DTC';
+  else if (score >= 40) status = 'LIKELY_DTC';
+  else                  status = 'FILTER_OUT';
+
+  // LIKELY_DTC counts as qualified (minimize false negatives)
+  const qualified = status === 'QUALIFIED_DTC' || status === 'LIKELY_DTC';
+
+  return {
+    score,
+    status,
+    qualified,
+    dutch: isDutch,
+    doubtful: status === 'LIKELY_DTC',
+    reason: reasons.join(', ') || 'Low signals'
+  };
+}
+
+// ─── MAIN RUN FUNCTION ───────────────────────────────────────────────────────
+async function runFilter() {
+  if (!parsedRows.length) return;
+
+  results = { dutch: [], intl: [], filtered: [], doubtful: [] };
+
+  document.getElementById('run-btn').disabled = true;
+  document.getElementById('progress-section').classList.add('visible');
+  document.getElementById('pipeline-card').style.display = 'none';
+  document.getElementById('export-card').style.display = 'none';
+
+  const logFeed = document.getElementById('log-feed');
+  logFeed.innerHTML = '';
+
+  const total = parsedRows.length;
+  let processed = 0;
+
+  const addLog = (username, logStatus, reason) => {
+    const cls = logStatus === 'DUTCH' ? 'dutch' : logStatus === 'INTL' ? 'intl' : logStatus === 'FILTERED' ? 'filtered' : 'doubtful';
+    const el = document.createElement('div');
+    el.className = 'log-entry fade-in';
+    el.innerHTML = `<span class="log-status ${cls}">${logStatus}</span><span>@${username || '—'} &nbsp;<span style="color:var(--muted)">${reason}</span></span>`;
+    logFeed.appendChild(el);
+    logFeed.scrollTop = logFeed.scrollHeight;
+  };
+
+  // Process in chunks to keep UI responsive
+  const chunkSize = 50;
+  for (let i = 0; i < total; i += chunkSize) {
+    const chunk = parsedRows.slice(i, i + chunkSize);
+
+    for (const row of chunk) {
+      const { score, status, qualified, dutch, doubtful, reason } = scoreProfile(row);
+      const username = row.username || row.Username || row.handle || `profile_${i}`;
+
+      const enriched = { ...row, lutra_score: score, lutra_status: status, lutra_market: '', lutra_reason: reason };
+
+      if (qualified) {
+        enriched.lutra_market = dutch ? 'Dutch' : 'International';
+        dutch ? results.dutch.push(enriched) : results.intl.push(enriched);
+        // Show LIKELY_DTC in orange in the log
+        const logStatus = dutch ? 'DUTCH' : (status === 'LIKELY_DTC' ? 'LIKELY' : 'INTL');
+        addLog(username, logStatus, reason);
+      } else {
+        results.filtered.push(enriched);
+        if (Math.random() < 0.12) addLog(username, 'FILTERED', reason);
+      }
+
+      processed++;
+    }
+
+    // Update progress
+    const pct = Math.round((processed / total) * 100);
+    document.getElementById('progress-fill').style.width = pct + '%';
+    document.getElementById('progress-pct').textContent = pct + '%';
+    document.getElementById('progress-text').textContent = `Analyzing profile ${processed} of ${total}`;
+    document.getElementById('progress-sub').textContent =
+      `✓ ${results.dutch.length} Dutch · ${results.intl.length} Intl · ${results.filtered.length} filtered`;
+
+    await new Promise(r => setTimeout(r, 0)); // yield to UI
+  }
+
+  // ── DONE ──────────────────────────────────────────────────────────────────
+  document.getElementById('processing-badge').textContent = '✓ Complete';
+  document.getElementById('processing-badge').classList.remove('pulsing');
+  document.getElementById('processing-badge').style.background = 'var(--accent-dim)';
+
+  const qualifiedTotal = results.dutch.length + results.intl.length;
+  const rate = total > 0 ? ((qualifiedTotal / total) * 100).toFixed(1) + '%' : '—';
+
+  document.getElementById('pipeline-card').style.display = 'block';
+  animateBar('bar-raw', 'cnt-raw', total, total);
+  animateBar('bar-qualified', 'cnt-qualified', qualifiedTotal, total);
+  animateBar('bar-dutch', 'cnt-dutch', results.dutch.length, total);
+  animateBar('bar-intl', 'cnt-intl', results.intl.length, total);
+  animateBar('bar-filtered', 'cnt-filtered', results.filtered.length, total);
+  // doubtful bar repurposed: show LIKELY_DTC count (included in exports)
+  const likelyCount = [...results.dutch, ...results.intl].filter(r => r.lutra_status === 'LIKELY_DTC').length;
+  animateBar('bar-doubtful', 'cnt-doubtful', likelyCount, total);
+
+  document.getElementById('conv-rate-big').textContent = rate;
+  const qScore = qualifiedTotal / total > 0.3 ? 'A+' : qualifiedTotal / total > 0.2 ? 'A' : qualifiedTotal / total > 0.1 ? 'B' : 'C';
+  document.getElementById('quality-score').textContent = qScore;
+
+  // Export card
+  document.getElementById('export-card').style.display = 'block';
+  document.getElementById('export-sub').textContent =
+    `${results.dutch.length} Dutch + ${results.intl.length} Intl ready to download`;
+
+  // Save run
+  const run = {
+    id: Date.now(),
+    file: currentFile.name,
+    date: new Date().toISOString(),
+    total, qualified: qualifiedTotal,
+    dutch: results.dutch.length,
+    intl: results.intl.length,
+    filtered: results.filtered.length,
+    doubtful: results.doubtful.length,
+    rate
+  };
+  allRuns.unshift(run);
+  localStorage.setItem('lutra_runs', JSON.stringify(allRuns.slice(0, 50)));
+  sessionRunData[run.id] = { dutch: [...results.dutch], intl: [...results.intl] };
+
+  updateGlobalStats();
+  renderRecentRuns();
+  document.getElementById('run-btn').disabled = false;
+}
+
+function animateBar(barId, cntId, val, max) {
+  document.getElementById(cntId).textContent = val.toLocaleString();
+  setTimeout(() => {
+    document.getElementById(barId).style.width = max > 0 ? (val / max * 100) + '%' : '0%';
+  }, 100);
+}
+
+// ─── DOWNLOAD ─────────────────────────────────────────────────────────────────
+function downloadCSV(type, runId) {
+  let data, dateStr;
+  if (runId) {
+    const stored = sessionRunData[runId];
+    if (!stored) {
+      alert('Data for this run is no longer available — it only lives for the current session. Re-upload the original CSV to regenerate it.');
+      return;
+    }
+    data = type === 'dutch' ? stored.dutch : stored.intl;
+    const run = allRuns.find(r => r.id === runId);
+    dateStr = run ? new Date(run.date).toISOString().split('T')[0] : 'export';
+  } else {
+    data = type === 'dutch' ? results.dutch : results.intl;
+    dateStr = new Date().toISOString().split('T')[0];
+  }
+
+  if (!data || !data.length) { alert('No data to download.'); return; }
+
+  const csv = Papa.unparse(data);
+  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+  const url = URL.createObjectURL(blob);
+  const a = document.createElement('a');
+  a.href = url;
+  a.download = type === 'dutch' ? `lutra_dutch_brands_${dateStr}.csv` : `lutra_international_brands_${dateStr}.csv`;
+  a.click();
+  URL.revokeObjectURL(url);
+}
+
+// ─── GLOBAL STATS ─────────────────────────────────────────────────────────────
+function updateGlobalStats() {
+  const totals = allRuns.reduce((acc, r) => ({
+    total: acc.total + r.total,
+    qualified: acc.qualified + r.qualified,
+    dutch: acc.dutch + r.dutch
+  }), { total: 0, qualified: 0, dutch: 0 });
+
+  const rate = totals.total > 0 ? ((totals.qualified / totals.total) * 100).toFixed(1) + '%' : '—';
+
+  document.getElementById('gs-total').textContent = totals.total.toLocaleString();
+  document.getElementById('gs-qualified').textContent = totals.qualified.toLocaleString();
+  document.getElementById('gs-dutch').textContent = totals.dutch.toLocaleString();
+  document.getElementById('gs-rate').textContent = rate;
+
+  if (allRuns.length > 1) {
+    const prev = allRuns[1];
+    const curr = allRuns[0];
+    setDelta('gs-total-d', curr.total, prev.total);
+    setDelta('gs-qualified-d', curr.qualified, prev.qualified);
+    setDelta('gs-dutch-d', curr.dutch, prev.dutch);
+  }
+}
+
+function setDelta(id, curr, prev) {
+  const el = document.getElementById(id);
+  if (!prev) return;
+  const diff = curr - prev;
+  const sign = diff >= 0 ? '+' : '';
+  el.textContent = `${sign}${diff} from last run`;
+  el.className = 'stat-delta' + (diff < 0 ? ' neg' : '');
+}
+
+// ─── RECENT RUNS ──────────────────────────────────────────────────────────────
+function runDownloadButtons(r) {
+  const hasData = !!sessionRunData[r.id];
+  const disabledAttr = hasData ? '' : 'disabled title="Data expired — only available during the session it was run"';
+  const disabledStyle = hasData ? '' : 'opacity:0.35;cursor:not-allowed;';
+  return `<div style="display:flex;gap:6px;margin-top:8px">
+    <button class="btn-secondary" style="font-size:11.5px;padding:5px 10px;color:var(--accent);border-color:var(--accent);${disabledStyle}" ${disabledAttr} onclick="downloadCSV('dutch',${r.id})">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v8M5 11l3 3 3-3"/><path d="M3 13v2h10v-2"/></svg>
+      NL
+    </button>
+    <button class="btn-secondary" style="font-size:11.5px;padding:5px 10px;color:var(--blue);border-color:var(--blue);${disabledStyle}" ${disabledAttr} onclick="downloadCSV('intl',${r.id})">
+      <svg width="11" height="11" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M8 2v8M5 11l3 3 3-3"/><path d="M3 13v2h10v-2"/></svg>
+      Intl
+    </button>
+  </div>`;
+}
+
+function renderRecentRuns() {
+  const el = document.getElementById('recent-runs-list');
+  const runs = allRuns.slice(0, 5);
+  if (!runs.length) { el.innerHTML = '<div class="empty-state">No runs yet.</div>'; return; }
+
+  el.innerHTML = runs.map(r => {
+    const d = new Date(r.date);
+    const ago = timeAgo(d);
+    return `<div class="run-item" style="align-items:flex-start;padding:14px 0">
+      <div style="flex:1">
+        <div class="run-name">${escHtml(r.file)}</div>
+        <div class="run-meta">${r.total.toLocaleString()} pulled → ${r.qualified.toLocaleString()} qualified &nbsp;·&nbsp; ${ago}</div>
+        ${runDownloadButtons(r)}
+      </div>
+      <div class="run-badge" style="margin-top:2px;flex-shrink:0">${r.rate}</div>
+    </div>`;
+  }).join('');
+}
+
+function renderFullHistory() {
+  const el = document.getElementById('full-history-list');
+  if (!allRuns.length) { el.innerHTML = '<div class="empty-state">No runs yet.</div>'; return; }
+
+  el.innerHTML = allRuns.map(r => {
+    const d = new Date(r.date);
+    return `<div class="run-item" style="align-items:flex-start;padding:14px 0">
+      <div style="flex:1">
+        <div class="run-name">${escHtml(r.file)}</div>
+        <div class="run-meta">
+          ${d.toLocaleDateString('en-NL', { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit' })}
+          &nbsp;·&nbsp; ${r.total.toLocaleString()} pulled
+          &nbsp;·&nbsp; ${r.dutch.toLocaleString()} Dutch · ${r.intl.toLocaleString()} Intl
+        </div>
+        ${runDownloadButtons(r)}
+      </div>
+      <div class="run-badge" style="margin-top:2px;flex-shrink:0">${r.rate}</div>
+    </div>`;
+  }).join('');
+}
+
+// ─── ANALYTICS ────────────────────────────────────────────────────────────────
+function renderAnalytics() {
+  if (!allRuns.length) return;
+
+  const totals = allRuns.reduce((acc, r) => ({
+    total: acc.total + r.total,
+    qualified: acc.qualified + r.qualified,
+    dutch: acc.dutch + r.dutch,
+    intl: acc.intl + r.intl,
+    filtered: acc.filtered + r.filtered,
+    doubtful: acc.doubtful + r.doubtful
+  }), { total: 0, qualified: 0, dutch: 0, intl: 0, filtered: 0, doubtful: 0 });
+
+  const rate = totals.total > 0 ? ((totals.qualified / totals.total) * 100).toFixed(1) + '%' : '—';
+
+  document.getElementById('a-total').textContent = totals.total.toLocaleString();
+  document.getElementById('a-qualified').textContent = totals.qualified.toLocaleString();
+  document.getElementById('a-dutch').textContent = totals.dutch.toLocaleString();
+  document.getElementById('a-rate').textContent = rate;
+
+  const breakdown = document.getElementById('analytics-breakdown');
+  breakdown.innerHTML = `
+    <div class="pipeline-item">
+      <div class="pipeline-label">Dutch</div>
+      <div class="pipeline-bar-wrap"><div class="pipeline-bar dutch" style="width:${pct(totals.dutch, totals.total)}%"></div></div>
+      <div class="pipeline-count">${totals.dutch.toLocaleString()}</div>
+    </div>
+    <div class="pipeline-item">
+      <div class="pipeline-label">Intl</div>
+      <div class="pipeline-bar-wrap"><div class="pipeline-bar intl" style="width:${pct(totals.intl, totals.total)}%"></div></div>
+      <div class="pipeline-count">${totals.intl.toLocaleString()}</div>
+    </div>
+    <div class="pipeline-item">
+      <div class="pipeline-label">Filtered</div>
+      <div class="pipeline-bar-wrap"><div class="pipeline-bar filtered" style="width:${pct(totals.filtered, totals.total)}%"></div></div>
+      <div class="pipeline-count">${totals.filtered.toLocaleString()}</div>
+    </div>
+    <div class="pipeline-item">
+      <div class="pipeline-label">Doubtful</div>
+      <div class="pipeline-bar-wrap"><div class="pipeline-bar doubtful" style="width:${pct(totals.doubtful, totals.total)}%"></div></div>
+      <div class="pipeline-count">${totals.doubtful.toLocaleString()}</div>
+    </div>
+    <div class="divider"></div>
+    <div style="display:flex;justify-content:space-between;font-size:13px">
+      <span style="color:var(--muted)">Total Runs</span>
+      <span style="font-family:'DM Mono',monospace">${allRuns.length}</span>
+    </div>
+  `;
+
+  const hist = document.getElementById('analytics-history');
+  hist.innerHTML = allRuns.slice(0, 8).map(r => `
+    <div style="display:flex;align-items:center;justify-content:space-between;padding:8px 0;border-bottom:1px solid var(--border)">
+      <div>
+        <div style="font-size:12.5px;font-weight:500">${escHtml(r.file)}</div>
+        <div style="font-size:11px;color:var(--muted);font-family:'DM Mono',monospace">${r.dutch}↗ NL · ${r.intl}↗ Intl · ${r.doubtful} doubtful</div>
+      </div>
+      <div style="font-family:'DM Mono',monospace;font-size:11.5px;color:var(--accent)">${r.rate}</div>
+    </div>
+  `).join('');
+}
+
+// ─── UTILITIES ────────────────────────────────────────────────────────────────
+function pct(val, max) { return max > 0 ? ((val / max) * 100).toFixed(1) : 0; }
+
+function timeAgo(date) {
+  const diff = Date.now() - date.getTime();
+  const mins = Math.floor(diff / 60000);
+  if (mins < 1) return 'just now';
+  if (mins < 60) return `${mins}m ago`;
+  const hrs = Math.floor(mins / 60);
+  if (hrs < 24) return `${hrs}h ago`;
+  return `${Math.floor(hrs / 24)}d ago`;
+}
+
+function escHtml(str) {
+  return String(str).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+// ─── INIT ─────────────────────────────────────────────────────────────────────
+updateGlobalStats();
+renderRecentRuns();
+</script>
+</body>
+</html>
